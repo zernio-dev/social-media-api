@@ -1,23 +1,30 @@
 {
-  "name": "@zerniodev/social-media-api",
-  "version": "1.1.0",
-  "description": "Drop-in replacement for the Ayrshare social-media-api SDK, powered by Zernio",
-  "main": "dist/index.js",
+  "name": "@zernio/social-media-api",
+  "version": "1.2.0",
+  "description": "Zernio compatibility client for the Ayrshare social-media-api SDK",
+  "main": "./index.cjs",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.js"
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./index.cjs"
+      }
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "index.cjs"
   ],
   "scripts": {
     "build": "tsup src/index.ts --format cjs,esm --dts",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "npm test",
+    "test": "npm run build && node --test test/*.test.mjs && tsc --strict --noEmit --target es2020 --module nodenext test/types.mts test/types.cts"
   },
   "keywords": [
     "social-media",
@@ -37,10 +44,13 @@
   "homepage": "https://zernio.com",
   "repository": {
     "type": "git",
-    "url": "https://github.com/zernio-dev/social-media-api"
+    "url": "git+https://github.com/zernio-dev/social-media-api.git"
   },
   "devDependencies": {
     "tsup": "^8.0.0",
     "typescript": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

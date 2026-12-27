@@ -1,102 +1,79 @@
-# @zerniodev/social-media-api
+# @zernio/social-media-api
 
-Drop-in replacement for the [Ayrshare](https://www.ayrshare.com/) `social-media-api` SDK, powered by [Zernio](https://zernio.com).
+Use [Zernio](https://zernio.com) with code written for Ayrshare’s `social-media-api`. This client supports posting, history, profiles, media and selected other operations. Check [method coverage](#supported-methods) before migrating.
 
-## Migration
+## Install from npm
 
-```bash
-npm uninstall social-media-api
-npm install @zerniodev/social-media-api
+The published client is available under Zernio’s former npm scope. It requires a runtime with global `fetch`, such as Node.js 18 or later.
+
+```sh
+npm install @getlatedev/social-media-api
 ```
 
-Then update your import:
+Update your import, reconnect your social accounts in Zernio and create a Zernio API key. Keep it on your server. Start with a read-only request.
 
-```diff
-- import SocialMediaAPI from 'social-media-api';
-+ import SocialMediaAPI from '@zerniodev/social-media-api';
+```js
+import SocialMediaAPI from '@getlatedev/social-media-api';
 
-const social = new SocialMediaAPI('your_zernio_api_key');
+const social = new SocialMediaAPI(process.env.ZERNIO_API_KEY);
+const result = await social.getProfiles();
+if (result.status === 'error') throw new Error(result.message);
+console.log(result.profiles.map(profile => profile.title));
 ```
 
-That's it. All method signatures are identical to the Ayrshare SDK.
+For CommonJS, use the named export.
 
-## Get Your API Key
-
-1. Sign up at [zernio.com](https://zernio.com)
-2. Go to Settings > API Keys
-3. Create a new API key
-
-## Example
-
-```typescript
-import SocialMediaAPI from '@zerniodev/social-media-api';
-
-const social = new SocialMediaAPI('your_zernio_api_key');
-
-// Post to multiple platforms
-const result = await social.post({
-  post: "Check out Zernio - social media scheduling for developers!",
-  platforms: ["twitter", "instagram", "linkedin"],
-  mediaUrls: ["https://example.com/image.jpg"],
-});
-
-// Get post history
-const history = await social.history({ lastRecords: 10 });
-
-// Upload media
-const upload = await social.upload({
-  file: base64EncodedFile,
-  fileName: "photo.jpg",
-});
+```js
+const { SocialMediaAPI } = require('@getlatedev/social-media-api');
 ```
 
-## Supported Methods
+To select one profile, call `social.setProfileKey(profile.profileKey)` with a profile from `result.profiles`. Call `social.setProfileKey(null)` to clear it. Use a separate client for each concurrent profile. Ayrshare profile keys do not transfer.
 
-### Fully Implemented
+## This checkout
 
-All core Ayrshare SDK methods are fully supported with identical request/response formats.
+This source builds `@zernio/social-media-api` and calls `https://zernio.com/api`. Version 1.1.0 of `@getlatedev/social-media-api` calls `https://getlate.dev/api`. Existing installations can keep using that package.
 
-| Category | Methods |
-|----------|---------|
-| Posts | `post`, `delete`, `getPost`, `retryPost`, `updatePost` |
-| History | `history` |
-| User | `user` |
-| Profiles | `createProfile`, `deleteProfile`, `updateProfile`, `getProfiles` |
-| Media | `upload`, `media`, `mediaUploadUrl`, `verifyMediaExists` |
-| Analytics | `analyticsPost`, `analyticsSocial` |
-| Comments | `postComment`, `getComments`, `deleteComments`, `replyComment` |
-| Webhooks | `registerWebhook`, `unregisterWebhook`, `listWebhooks` |
-| Scheduling | `setAutoSchedule`, `deleteAutoSchedule`, `listAutoSchedule` |
-| Hashtags | `checkBannedHashtags` |
-| Reviews | `reviews`, `review`, `replyReview`, `deleteReplyReview` |
+To try the new scope before its first registry release, run these commands in this repository.
 
-### Not Yet Available
-
-These methods are included in the SDK for API compatibility but return a `501` status with a descriptive message. They will be implemented as Zernio adds support.
-
-| Category | Methods |
-|----------|---------|
-| AI Generation | `generatePost`, `generateRewrite`, `generateTranscription`, `generateTranslation`, `generateAltText` |
-| RSS Feeds | `feedAdd`, `feedDelete`, `feedGet`, `feedUpdate` |
-| Hashtag Tools | `autoHashtags`, `recommendHashtags` |
-| URL Shortening | `shortLink`, `shortLinkAnalytics` |
-| Media Tools | `resizeImage`, `mediaMeta` |
-| Analytics | `analyticsLinks` |
-| Profiles | `unlinkSocial`, `generateJWT` |
-| Brand | `getBrandByUser` |
-
-## Profile-Key Header
-
-To scope requests to a specific profile, pass the `Profile-Key` header:
-
-```typescript
-social.setProfileKey('your_profile_key');
-
-// All subsequent requests will be scoped to this profile
-const history = await social.history({ lastRecords: 10 });
+```sh
+npm ci
+npm test
+npm pack
 ```
 
-You can find your profile keys via `social.getProfiles()`.
+Install the resulting tarball in a test project with `npm install /path/to/zernio-social-media-api-1.2.0.tgz`. Use `import SocialMediaAPI from '@zernio/social-media-api'` or `const SocialMediaAPI = require('@zernio/social-media-api')`. Named and default exports also work.
+
+## Supported methods
+
+| Area | Methods | Details |
+| --- | --- | --- |
+| Posts | `post`, `getPost`, `updatePost`, `delete`, `retryPost` | Pass a nonempty `platforms` array to post. Omitting `scheduleDate` requests immediate publication. You cannot delete published posts here. Retry applies to failed or partially published posts. |
+| History | `history` | Pass `{ id }` for one item or `{ lastRecords: 10 }` for a list. |
+| Profiles | `user`, `getProfiles`, `createProfile`, `updateProfile`, `deleteProfile`, `setProfileKey` | Updating requires a profile key and a title. |
+| Media | `upload`, `media`, `mediaUploadUrl`, `verifyMediaExists` | Upload accepts base64. Media listing uses files attached to posts. |
+| Analytics | `analyticsPost`, `analyticsSocial` | Available metrics depend on the platform and account. |
+| Comments | `postComment`, `getComments` | Check each platform’s result. |
+| Webhooks | `registerWebhook`, `unregisterWebhook`, `listWebhooks` | Use a supported action such as `post.published`. |
+| Queues | `setAutoSchedule`, `deleteAutoSchedule`, `listAutoSchedule` | Use weekday names and times such as `{ monday: ['09:00'] }`. |
+| Hashtags | `checkBannedHashtags` | Checks a static list of restricted Instagram hashtags. |
+
+HTTP errors resolve to results with `status: 'error'`. Check the result even after HTTP 200. Network failures reject the promise. A post may have a separate status for each platform. Retention settings can make post text null.
+
+## Not yet available
+
+The client in this checkout reports these operations as unavailable. The older 1.1.0 client can report success for comment deletion without deleting anything, return an error for comment replies, or return empty or null review data. Use the [Zernio API](https://docs.zernio.com) for comment and review management.
+
+| Area | Methods |
+| --- | --- |
+| Comments and reviews | `deleteComments`, `replyComment`, `reviews`, `review`, `replyReview`, `deleteReplyReview` |
+| AI | `generatePost`, `generateRewrite`, `generateTranscription`, `generateTranslation`, `generateAltText` |
+| RSS | `feedAdd`, `feedDelete`, `feedGet`, `feedUpdate` |
+| Hashtags | `autoHashtags`, `recommendHashtags` |
+| Links | `shortLink`, `shorten`, `shortLinkAnalytics`, `analyticsLinks` |
+| Media | `resizeImage`, `mediaMeta` |
+| Accounts | `unlinkSocial`, `generateJWT`, `getBrandByUser`, `setTwitterByo`, `clearTwitterByo` |
+
+Ayrshare’s X OAuth helpers and link session methods are absent. Do not send provider credentials or private keys to compatibility endpoints.
 
 ## License
 
